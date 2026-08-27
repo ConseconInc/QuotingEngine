@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>New Quote</h2>
+  <p class="muted">Upload a STEP file for a tube frame. The engine reads the geometry directly, groups parts, nests them onto 20' stock, and prices them off the live price table.</p>
+
+  {% if stale %}
+  <div class="stale"><strong>Heads up:</strong> these prices haven't been updated in {{ 14 }}+ days: {{ stale|join(', ') }}. <a href="{{ url_for('admin_prices') }}">Update prices</a> before quoting if steel's moved.</div>
+  {% endif %}
+
+  <form action="{{ url_for('quote') }}" method="post" enctype="multipart/form-data">
+    <label>STEP file (.step / .stp)</label>
+    <input type="file" name="step_file" accept=".step,.stp" required>
+
+    <div class="row">
+      <div>
+        <label>Job name (optional)</label>
+        <input type="text" name="job_name" placeholder="e.g. AQ76695 - Island Prep Station Frame">
+      </div>
+      <div>
+        <label>Set quantities (comma-separated)</label>
+        <input type="text" name="sets" value="5,10">
+      </div>
+    </div>
+
+    <p></p>
+    <button class="btn" type="submit">Run Quote</button>
+  </form>
+</div>
+{% endblock %}

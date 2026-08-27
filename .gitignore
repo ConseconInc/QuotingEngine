@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.env
+prices.json
+*.xlsx
+*.csv
+.DS_Store
+venv/

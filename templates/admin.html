@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>Material Prices</h2>
+  <p class="muted">This is the live price table every quote pulls from. Update it whenever your supplier requotes steel/aluminum -- no code changes needed. Prices older than {{ stale_days }} days are flagged in red below and on the quote screen.</p>
+
+  <table>
+    <tr><th class="left">Label</th><th>W (in)</th><th>H (in)</th><th>Wall (in)</th><th>Material</th><th>Stock len (in)</th><th>$ / 20' bar</th><th>Updated</th><th></th></tr>
+    {% for p in data.profiles %}
+    <tr {% if p.label in stale %}style="background:#FFF2CC; color:#9C6500;"{% endif %}>
+      <td class="left">{{ p.label }}</td>
+      <td>{{ p.width_in }}</td>
+      <td>{{ p.height_in }}</td>
+      <td>{{ p.wall_in }}</td>
+      <td>{{ p.material }}</td>
+      <td>{{ p.stock_len_in }}</td>
+      <td>${{ '%.2f'|format(p.price_per_bar) }}</td>
+      <td>{{ p.updated_at[:10] }} {% if p.updated_by %}({{ p.updated_by }}){% endif %}</td>
+      <td>
+        <form method="post" action="{{ url_for('admin_prices_delete') }}" onsubmit="return confirm('Remove this profile?');">
+          <input type="hidden" name="width_in" value="{{ p.width_in }}">
+          <input type="hidden" name="height_in" value="{{ p.height_in }}">
+          <input type="hidden" name="wall_in" value="{{ p.wall_in }}">
+          <button class="btn secondary" type="submit" style="font-size:11px; padding:4px 8px;">Remove</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="card">
+  <h3>Add / Update a Price</h3>
+  <p class="muted">Same width+height+wall as an existing row overwrites that row's price and stamps today's date.</p>
+  <form method="post" action="{{ url_for('admin_prices_save') }}">
+    <div class="row">
+      <div><label>Label</label><input type="text" name="label" placeholder='1" x 1" x 0.0625" wall SQ tube (steel)' required></div>
+      <div><label>Material</label><input type="text" name="material" placeholder="steel / aluminum" value="steel"></div>
+    </div>
+    <div class="row">
+      <div><label>Width (in)</label><input type="number" step="0.001" name="width_in" required></div>
+      <div><label>Height (in)</label><input type="number" step="0.001" name="height_in" required></div>
+      <div><label>Wall (in)</label><input type="number" step="0.0001" name="wall_in" required></div>
+      <div><label>Stock length (in)</label><input type="number" step="0.1" name="stock_len_in" value="240"></div>
+    </div>
+    <div class="row">
+      <div><label>Price per 20' bar ($, before markup)</label><input type="number" step="0.01" name="price_per_bar" required></div>
+      <div><label>Your name (for the audit trail)</label><input type="text" name="updated_by" placeholder="Chris"></div>
+    </div>
+    <p></p>
+    <button class="btn" type="submit">Save Price</button>
+  </form>
+</div>
+
+<div class="card">
+  <h3>Global Settings</h3>
+  <form method="post" action="{{ url_for('admin_prices_save') }}">
+    <!-- reuses the save route's global-settings handling; label/width/height/wall required by the route but ignored if you only want to touch settings -- so pre-fill from the first profile as a no-op row -->
+    {% if data.profiles %}
+    <input type="hidden" name="label" value="{{ data.profiles[0].label }}">
+    <input type="hidden" name="width_in" value="{{ data.profiles[0].width_in }}">
+    <input type="hidden" name="height_in" value="{{ data.profiles[0].height_in }}">
+    <input type="hidden" name="wall_in" value="{{ data.profiles[0].wall_in }}">
+    <input type="hidden" name="material" value="{{ data.profiles[0].material }}">
+    <input type="hidden" name="stock_len_in" value="{{ data.profiles[0].stock_len_in }}">
+    <input type="hidden" name="price_per_bar" value="{{ data.profiles[0].price_per_bar }}">
+    {% endif %}
+    <div class="row">
+      <div><label>Markup %</label><input type="number" step="0.01" name="markup_pct" value="{{ data.markup_pct }}"></div>
+      <div><label>$ / cut</label><input type="number" step="0.01" name="cut_cost_each" value="{{ data.cut_cost_each }}"></div>
+      <div><label>Chuck loss (in)</label><input type="number" step="0.01" name="chuck_loss_in" value="{{ data.chuck_loss_in }}"></div>
+      <div><label>Trim cut (in)</label><input type="number" step="0.001" name="trim_cut_in" value="{{ data.trim_cut_in }}"></div>
+      <div><label>Gap between parts (in)</label><input type="number" step="0.001" name="gap_in" value="{{ data.gap_in }}"></div>
+    </div>
+    <p></p>
+    <button class="btn secondary" type="submit" {% if not data.profiles %}disabled{% endif %}>Save Global Settings</button>
+    {% if not data.profiles %}<p class="muted">Add at least one price row first.</p>{% endif %}
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>{{ job_name }}</h2>
+  <p class="muted">{{ groups|length }} unique part definitions found. <a href="{{ url_for('download_xlsx', job_id=job_id) }}" class="btn secondary">Download full workbook (.xlsx)</a></p>
+
+  {% if stale %}
+  <div class="stale"><strong>Note:</strong> these prices are stale (14+ days old): {{ stale|join(', ') }} -- this quote used them anyway. <a href="{{ url_for('admin_prices') }}">Update prices</a>.</div>
+  {% endif %}
+</div>
+
+{% for sets in set_qtys %}
+{% set qd = quotes[sets] %}
+{% set priced = qd.priced %}
+<div class="card">
+  <h3>Quote -- {{ sets }} Set(s)
+    <a href="{{ url_for('download_csv', job_id=job_id, sets=sets) }}" class="btn secondary" style="float:right; font-size:12px;">Download QuickBooks CSV</a>
+  </h3>
+  <table>
+    <tr><th class="left">Tag</th><th class="left">Description</th><th>Qty</th><th>Unit Price</th><th>Material $</th><th>Cutting $</th><th>Line Total</th></tr>
+    {% for g in groups %}
+      {% if g.tag in priced and priced[g.tag].qty > 0 %}
+      {% set d = priced[g.tag] %}
+      <tr>
+        <td class="left">{{ g.tag }}</td>
+        <td class="left">{{ g.width_in }}"x{{ g.height_in }}" {{ 'SOLID BAR' if g.is_solid_bar else 'tube' }}, {{ '%.3f'|format(g.length_in) }}" long</td>
+        <td>{{ d.qty }}</td>
+        <td>${{ '%.2f'|format(d['unit_$']) }}</td>
+        <td>${{ '%.2f'|format(d['material_$']) }}</td>
+        <td>${{ '%.2f'|format(d['cut_$']) }}</td>
+        <td>${{ '%.2f'|format(d['total_$']) }}</td>
+      </tr>
+      {% endif %}
+    {% endfor %}
+    {% for prof in qd.missing %}
+      {% for g in groups %}
+        {% if g.profile_key == prof %}
+        <tr style="background:#FFF2CC; color:#9C6500;">
+          <td class="left">{{ g.tag }}</td>
+          <td class="left">{{ g.width_in }}"x{{ g.height_in }}" -- NO PRICE ON FILE, price manually</td>
+          <td>{{ g.qty_per_set * sets }}</td>
+          <td>--</td><td>--</td><td>--</td><td>--</td>
+        </tr>
+        {% endif %}
+      {% endfor %}
+    {% endfor %}
+    <tr class="total-row">
+      <td colspan="4" class="left">TOTAL ({{ priced._TOTALS.bars if priced._TOTALS is defined else 0 }} bars purchased)</td>
+      <td>${{ '%.2f'|format(priced._TOTALS['material_$']) if priced._TOTALS is defined else '0.00' }}</td>
+      <td>${{ '%.2f'|format(priced._TOTALS['cut_$']) if priced._TOTALS is defined else '0.00' }}</td>
+      <td>${{ '%.2f'|format(priced._TOTALS['total_$']) if priced._TOTALS is defined else '0.00' }}</td>
+    </tr>
+  </table>
+</div>
+{% endfor %}
+
+<p><a href="{{ url_for('index') }}" class="btn secondary">Run another quote</a></p>
+{% endblock %}
